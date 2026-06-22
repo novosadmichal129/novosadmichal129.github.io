@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Půjdeš se mnou na rande?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#2a1b3d;
+    --berry:#3d2a63;
+    --coral:#ff6f61;
+    --coral-deep:#f0473c;
+    --peach:#ffb38a;
+    --cream:#fff4ea;
+    --gold:#ffd56b;
+    --ink:#3a2b4d;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  html,body{height:100%}
+
+  body{
+    font-family:"Nunito",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    min-height:100dvh;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,213,107,.20), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(255,111,97,.25), transparent 50%),
+      linear-gradient(160deg, var(--night) 0%, var(--berry) 60%, #5a3a6e 100%);
+  }
+
+  /* ambientní srdíčka v pozadí */
+  .sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .sky span{
+    position:absolute;bottom:-40px;
+    font-size:var(--s,22px);opacity:.0;
+    color:rgba(255,255,255,.5);
+    animation:rise var(--d,14s) linear infinite;
+    animation-delay:var(--delay,0s);
+  }
+  @keyframes rise{
+    8%{opacity:.5}
+    100%{transform:translateY(-115vh) rotate(40deg);opacity:0}
+  }
+
+  .stage{position:relative;z-index:2;width:100%;max-width:440px}
+
+  .card{
+    background:var(--cream);
+    border-radius:28px;
+    padding:14px 14px 30px;
+    box-shadow:0 30px 70px -25px rgba(20,8,40,.7), 0 0 0 1px rgba(255,255,255,.05);
+    text-align:center;
+    animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* rámeček s obrázkem */
+  .frame{
+    border-radius:20px;
+    overflow:hidden;
+    position:relative;
+    aspect-ratio:4/3;
+    background:linear-gradient(160deg,#ffd0b0,#ff9a8b 55%,#c86b9e);
+    box-shadow:inset 0 0 0 6px rgba(255,255,255,.55);
+  }
+  .frame img{width:100%;height:100%;object-fit:cover;display:block}
+  .frame .art{position:absolute;inset:0;width:100%;height:100%}
+
+  .question{
+    font-family:"Fraunces",Georgia,serif;
+    font-weight:600;
+    font-size:clamp(26px,7vw,34px);
+    line-height:1.12;
+    margin:24px 16px 6px;
+    color:var(--ink);
+  }
+  .sub{
+    font-size:15px;color:#8a7796;margin:0 16px 22px;
+  }
+
+  .choices{
+    display:flex;flex-direction:column;gap:16px;align-items:center;
+    margin:0 16px;
+  }
+
+  /* plocha, ve které jsou obě tlačítka vedle sebe a "Ne" v ní poskakuje */
+  .arena{
+    position:relative;
+    width:100%;
+    height:108px;
+    border-radius:18px;
+    background:#faf3fb;
+    box-shadow:inset 0 0 0 2px #efe3f0;
+    overflow:hidden;
+  }
+
+  .btn{
+    font-family:"Nunito",sans-serif;
+    font-weight:800;
+    border:none;cursor:pointer;
+    border-radius:999px;
+    padding:16px 34px;
+    font-size:18px;
+    transition:transform .18s ease, box-shadow .18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+  .btn-yes{
+    position:absolute;
+    background:linear-gradient(180deg,var(--coral),var(--coral-deep));
+    color:#fff;
+    box-shadow:0 12px 24px -8px rgba(240,71,60,.7);
+    z-index:40;
+  }
+  .btn-yes:hover{filter:brightness(1.05)}
+  .btn-yes:active{filter:brightness(.95)}
+
+  .btn-no{
+    position:absolute;
+    background:#fff;color:#9a8aa8;
+    box-shadow:0 6px 16px -8px rgba(0,0,0,.3), inset 0 0 0 2px #efe6f0;
+    z-index:50;
+    will-change:left,top,transform;
+  }
+
+  /* oslavná obrazovka */
+  .celebrate{display:none}
+  .celebrate.show{display:block;animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+
+  .yay{
+    font-family:"Fraunces",serif;font-weight:600;
+    font-size:clamp(28px,7.5vw,38px);
+    margin:22px 16px 4px;
+  }
+  .yay span{color:var(--coral-deep)}
+
+  .picker{
+    margin:18px 16px 0;
+    background:#fff;
+    border-radius:18px;
+    padding:18px;
+    box-shadow:inset 0 0 0 2px #f0e7f1;
+    text-align:left;
+  }
+  .picker label{display:block;font-weight:700;font-size:13px;color:#8a7796;margin:0 0 6px 2px;letter-spacing:.02em;text-transform:uppercase}
+  .picker label:not(:first-child){margin-top:14px}
+  .picker input{
+    width:100%;font-family:inherit;font-size:17px;font-weight:600;color:var(--ink);
+    border:none;background:#faf3fb;border-radius:12px;padding:13px 14px;
+    box-shadow:inset 0 0 0 2px #efe3f0;
+  }
+  .picker input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--coral)}
+
+  .confirm{
+    margin:18px 16px 0;width:calc(100% - 32px);
+    background:linear-gradient(180deg,var(--coral),var(--coral-deep));
+    color:#fff;font-weight:800;font-size:18px;border:none;border-radius:999px;
+    padding:16px;cursor:pointer;box-shadow:0 12px 24px -8px rgba(240,71,60,.7);
+    transition:transform .15s ease;
+  }
+  .confirm:hover{transform:translateY(-2px)}
+  .confirm:active{transform:translateY(0) scale(.98)}
+  .confirm:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+  .final{
+    display:none;margin:22px 16px 0;
+    font-family:"Fraunces",serif;font-size:21px;line-height:1.4;color:var(--ink);
+  }
+  .final.show{display:block;animation:pop .4s ease both}
+  .final b{color:var(--coral-deep)}
+
+  canvas#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99}
+
+  @media (prefers-reduced-motion: reduce){
+    .sky span{display:none}
+    *{animation-duration:.001s !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" id="sky" aria-hidden="true"></div>
+
+<main class="stage">
+  <!-- OTÁZKA -->
+  <section class="card" id="ask">
+    <div class="frame">
+      <!-- 👉 Chceš svoji fotku? Dej do složky soubor "nas.jpg" a odkomentuj řádek níž
+           (a smaž <svg> blok pod ním). -->
+      <!-- <img src="nas.jpg" alt="My dva"> -->
+      <svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Romantická ilustrace">
+        <defs>
+          <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd9a8"/>
+            <stop offset=".55" stop-color="#ff9d8a"/>
+            <stop offset="1" stop-color="#b76aa0"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="300" fill="url(#sky2)"/>
+        <circle cx="200" cy="150" r="58" fill="#fff3d6" opacity=".85"/>
+        <circle cx="200" cy="150" r="78" fill="#fff3d6" opacity=".25"/>
+        <!-- vlnky -->
+        <path d="M0 250 Q100 232 200 250 T400 250 V300 H0 Z" fill="#9c5793" opacity=".55"/>
+        <path d="M0 268 Q100 252 200 268 T400 268 V300 H0 Z" fill="#7e4480" opacity=".7"/>
+        <!-- dvě postavičky -->
+        <g transform="translate(150 196)">
+          <ellipse cx="0" cy="36" rx="26" ry="10" fill="#5d3268" opacity=".35"/>
+          <rect x="-15" y="-18" width="30" height="48" rx="15" fill="#4b2c5e"/>
+          <circle cx="0" cy="-30" r="14" fill="#ffdfc4"/>
+        </g>
+        <g transform="translate(212 196)">
+          <ellipse cx="0" cy="36" rx="26" ry="10" fill="#5d3268" opacity=".35"/>
+          <rect x="-15" y="-22" width="30" height="52" rx="15" fill="#d6486a"/>
+          <circle cx="0" cy="-34" r="14" fill="#ffdfc4"/>
+        </g>
+        <!-- srdíčko mezi nimi -->
+        <path d="M181 150 c-7-12-26-8-26 6 0 11 14 18 26 28 12-10 26-17 26-28 0-14-19-18-26-6z" fill="#ff5d73"/>
+      </svg>
+    </div>
+
+    <h1 class="question">Půjdeš se mnou na rande?</h1>
+
+    <div class="choices">
+      <div class="arena" id="arena">
+        <button class="btn btn-yes" id="yes">ANO</button>
+        <button class="btn btn-no" id="no">Ne</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OSLAVA + KALENDÁŘ -->
+  <section class="card celebrate" id="party">
+    <div class="frame">
+      <svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Oslava">
+        <rect width="400" height="300" fill="#ffd9a8"/>
+        <rect width="400" height="300" fill="url(#sky2)"/>
+        <text x="200" y="180" font-size="120" text-anchor="middle">🥳</text>
+      </svg>
+    </div>
+
+    <h2 class="yay">Věděl jsem to! <span>❤️</span></h2>
+    <p class="sub">Tak ať to není jen tak — vyber den, který se ti hodí.</p>
+
+    <div class="picker">
+      <label for="date">Datum</label>
+      <input type="date" id="date">
+      <label for="time">Čas (nepovinné)</label>
+      <input type="time" id="time" value="19:00">
+    </div>
+
+    <button class="confirm" id="confirm" disabled>Potvrdit rande</button>
+
+    <p class="final" id="final"></p>
+  </section>
+</main>
+
+<canvas id="confetti"></canvas>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     ►► NASTAVENÍ: ať ti vybrané datum přijde e-mailem ◄◄
+     1) Jdi na https://web3forms.com, zadej svůj e-mail a získej
+        zdarma "Access Key" (žádná registrace navíc).
+     2) Klíč vlož sem mezi uvozovky:
+  ============================================================ */
+  const NOTIFY_KEY = "d358306d-5202-44a2-8d98-df043d2f2880";   // např. "a1b2c3d4-...."
+
+  /* ---------- ambientní srdíčka ---------- */
+  const sky = document.getElementById('sky');
+  const hearts = ['❤','💗','💕','🩷','💞'];
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span');
+    s.textContent=hearts[i%hearts.length];
+    s.style.left=Math.random()*100+'%';
+    s.style.setProperty('--s',(16+Math.random()*22)+'px');
+    s.style.setProperty('--d',(11+Math.random()*10)+'s');
+    s.style.setProperty('--delay',(-Math.random()*16)+'s');
+    sky.appendChild(s);
+  }
+
+  /* ---------- uskakující "Ne" ---------- */
+  const noBtn  = document.getElementById('no');
+  const yesBtn = document.getElementById('yes');
+  const pleas = ["Určitě?","Přemýšlej!","Vážně ne?","Ale no tak…","Zlomíš mi srdce 💔","Naposledy?","🥺","Prosíím","Tak schválně…"];
+  const arena = document.getElementById('arena');
+  let moves = 0, lastBump = 0;
+  const STEP  = 130;  // jak daleko odskočí
+  const GAP   = 14;   // mezera mezi ANO a Ne
+
+  function clampLeft(x){ return Math.min(Math.max(0, x), Math.max(0, arena.clientWidth  - noBtn.offsetWidth)); }
+  function clampTop(y){  return Math.min(Math.max(0, y), Math.max(0, arena.clientHeight - noBtn.offsetHeight)); }
+
+  // rozmístí ANO a Ne vedle sebe doprostřed plochy
+  function layout(){
+    const yw = yesBtn.offsetWidth, yh = yesBtn.offsetHeight;
+    const nw = noBtn.offsetWidth,  nh = noBtn.offsetHeight;
+    const total = yw + GAP + nw;
+    const startX = Math.max(0, (arena.clientWidth - total)/2);
+    const midY = arena.clientHeight/2;
+    yesBtn.style.left = startX + 'px';
+    yesBtn.style.top  = (midY - yh/2) + 'px';
+    noBtn.style.left  = (startX + yw + GAP) + 'px';
+    noBtn.style.top   = (midY - nh/2) + 'px';
+  }
+  layout();
+  window.addEventListener('resize', layout);
+  window.addEventListener('load', layout);
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(layout); }
+
+  // překrývá se daná pozice Ne s tlačítkem ANO? (v souřadnicích okna)
+  function hitsYes(localLeft, localTop){
+    const ar = arena.getBoundingClientRect();
+    const y = yesBtn.getBoundingClientRect();
+    const m = 8;
+    const nL = ar.left + localLeft, nT = ar.top + localTop;
+    const nR = nL + noBtn.offsetWidth, nB = nT + noBtn.offsetHeight;
+    return !(nR + m < y.left || nL - m > y.right || nB + m < y.top || nT - m > y.bottom);
+  }
+
+  // odsune "Ne" PRYČ od bodu kliknutí, v rámci plochy a mimo ANO
+  function moveAway(px, py){
+    const ar = arena.getBoundingClientRect();
+    const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+    const curLeft = parseFloat(noBtn.style.left) || 0;
+    const curTop  = parseFloat(noBtn.style.top)  || 0;
+    const cx = curLeft + bw/2, cy = curTop + bh/2;
+    const mx = px - ar.left, my = py - ar.top;
+
+    let dx = cx - mx, dy = cy - my;
+    let dist = Math.hypot(dx, dy);
+    if(dist < 1){ const a = Math.random()*Math.PI*2; dx = Math.cos(a); dy = Math.sin(a); dist = 1; }
+
+    let nLeft = clampLeft((cx + (dx/dist)*STEP) - bw/2);
+    let nTop  = clampTop((cy + (dy/dist)*STEP) - bh/2);
+
+    // když by to spadlo na ANO nebo zůstalo u kurzoru, najdi jiné místo v ploše
+    if(hitsYes(nLeft, nTop) || Math.hypot((nLeft+bw/2)-mx, (nTop+bh/2)-my) < 60){
+      const maxX = Math.max(0, arena.clientWidth - bw);
+      const maxY = Math.max(0, arena.clientHeight - bh);
+      for(let i=0;i<25;i++){
+        const tx = Math.random()*maxX, ty = Math.random()*maxY;
+        if(!hitsYes(tx, ty) && Math.hypot((tx+bw/2)-mx, (ty+bh/2)-my) > 70){ nLeft = tx; nTop = ty; break; }
+      }
+    }
+
+    noBtn.style.left = nLeft + 'px';
+    noBtn.style.top  = nTop + 'px';
+
+    const now = Date.now();
+    if(now - lastBump > 200){
+      lastBump = now;
+      moves++;
+      noBtn.textContent = pleas[(moves-1) % pleas.length];
+      noBtn.style.transform = `scale(${Math.max(.72, 1 - moves*0.03)})`;
+    }
+  }
+
+  // uskočí AŽ když na něj klikneš/ťukneš (ne při přejetí myší)
+  noBtn.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    moveAway(e.clientX, e.clientY);
+  });
+
+  /* ---------- zvuk (Web Audio, žádný soubor potřeba) ---------- */
+  let actx;
+  function tone(freq, start, dur, type, vol){
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type||'triangle'; o.frequency.value = freq;
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime + start;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol||0.25, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.02);
+  }
+  function fanfare(){
+    try{
+      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==='suspended') actx.resume();
+      // "pop"
+      tone(180, 0, .12, 'square', .3);
+      // veselá vzestupná melodie (C–E–G–C)
+      [523,659,784,1047].forEach((f,i)=> tone(f, .08 + i*0.12, .35, 'triangle', .26));
+    }catch(e){/* tichý fallback */}
+  }
+
+  /* ---------- konfety ---------- */
+  const cv = document.getElementById('confetti');
+  const ctx = cv.getContext('2d');
+  let parts = [], raf = null;
+  function resize(){ cv.width=innerWidth; cv.height=innerHeight; }
+  resize(); addEventListener('resize', resize);
+
+  const cols = ['#ff6f61','#ffd56b','#ff9ec7','#7bdff2','#c5a3ff','#fff'];
+  function burst(n){
+    for(let i=0;i<n;i++){
+      parts.push({
+        x: innerWidth/2 + (Math.random()-.5)*120,
+        y: innerHeight*0.42,
+        vx:(Math.random()-.5)*14,
+        vy:Math.random()*-15-4,
+        g:0.32+Math.random()*0.15,
+        s:6+Math.random()*8,
+        r:Math.random()*Math.PI,
+        vr:(Math.random()-.5)*0.3,
+        c:cols[(Math.random()*cols.length)|0],
+        life:1
+      });
+    }
+    if(!raf) loop();
+  }
+  function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p=>{
+      p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.vx*=0.99; p.r+=p.vr;
+      if(p.y>innerHeight*0.55) p.life-=0.012;
+      ctx.save();
+      ctx.globalAlpha=Math.max(0,p.life);
+      ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c;
+      ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6);
+      ctx.restore();
+    });
+    parts = parts.filter(p=>p.life>0 && p.y<innerHeight+40);
+    if(parts.length){ raf=requestAnimationFrame(loop); }
+    else { ctx.clearRect(0,0,cv.width,cv.height); raf=null; }
+  }
+
+  /* ---------- ANO → oslava ---------- */
+  const ask = document.getElementById('ask');
+  const party = document.getElementById('party');
+
+  yesBtn.addEventListener('click', function(){
+    fanfare();
+    burst(160);
+    setTimeout(()=>burst(120), 250);
+    ask.style.display='none';
+    party.classList.add('show');
+  });
+
+  /* ---------- kalendář + potvrzení ---------- */
+  const dateEl = document.getElementById('date');
+  const timeEl = document.getElementById('time');
+  const confirmBtn = document.getElementById('confirm');
+  const finalEl = document.getElementById('final');
+
+  // minimum = dnešek
+  const today = new Date();
+  dateEl.min = today.toISOString().split('T')[0];
+
+  dateEl.addEventListener('change', ()=>{ confirmBtn.disabled = !dateEl.value; });
+
+  confirmBtn.addEventListener('click', function(){
+    if(!dateEl.value) return;
+    const d = new Date(dateEl.value + 'T00:00:00');
+    const datum = d.toLocaleDateString('cs-CZ', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    const cas = timeEl.value ? (' v '+timeEl.value) : '';
+    finalEl.innerHTML = 'Tak domluveno! Sejdeme se <b>'+datum+cas+'</b>. Už se těším. ❤️';
+    finalEl.classList.add('show');
+    confirmBtn.textContent = 'Rande potvrzeno ✅';
+    confirmBtn.disabled = true;
+    fanfare();
+    burst(180);
+
+    // pošli vybraný termín e-mailem (pokud je nastavený klíč)
+    if(NOTIFY_KEY){
+      fetch('https://api.web3forms.com/submit', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body: JSON.stringify({
+          access_key: NOTIFY_KEY,
+          subject: 'Řekla ANO! 🎉 Vybrané rande',
+          from_name: 'Pozvánka na rande',
+          message: 'Vybraný termín: ' + datum + cas
+        })
+      }).catch(function(){ /* tiché selhání, ať to přítelkyni nic nerozbije */ });
+    }
+  });
+})();
+</script>
+</body>
+</html>
