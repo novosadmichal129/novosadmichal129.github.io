@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Připojení k internetu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: pracovní list na papíře – černé linky, ostré rohy, žlutý zvýrazňovač jako jediný akcent; IP adresy a čísla strojopisem */
+:root {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f1f1ee; --line: #1a1a1a; --line-soft: #c9c9c4;
+  --fg: #1a1a1a; --muted: #5c5c57; --mark: #ffd60a; --mark-ink: #1a1a1a; --link: #0b57d0;
+  --ok: #17703d; --ok-bg: #e3f1e7; --bad: #b3261e; --bad-bg: #f9e3e1; --broken: #b3261e; --path: #1a1a1a;
+  --font: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141414; --surface: #1c1c1c; --surface-2: #262626; --line: #e8e8e3; --line-soft: #444440;
+  --fg: #ededea; --muted: #a3a39d; --mark: #ffd60a; --mark-ink: #141414; --link: #8ab4f8;
+  --ok: #6fcf97; --ok-bg: #16301f; --bad: #f28b82; --bad-bg: #3b1d1b; --broken: #f28b82; --path: #ffd60a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141414; --surface: #1c1c1c; --surface-2: #262626; --line: #e8e8e3; --line-soft: #444440;
+  --fg: #ededea; --muted: #a3a39d; --mark: #ffd60a; --mark-ink: #141414; --link: #8ab4f8;
+  --ok: #6fcf97; --ok-bg: #16301f; --bad: #f28b82; --bad-bg: #3b1d1b; --broken: #f28b82; --path: #ffd60a; color-scheme: dark }
+* { box-sizing: border-box; border-radius: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 5vw, 38px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 24px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--link); }
+mark, .hl { background: var(--mark); color: var(--mark-ink); padding: 0 3px; }
+.eyebrow { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 2px solid var(--line); padding: 20px; display: grid; gap: 14px; min-width: 0; }
+header.card { border-width: 0 0 2px; padding: 0 0 16px; background: transparent; }
+.who { display: grid; grid-template-columns: 1fr 160px; gap: 12px; }
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input, textarea, select { font: inherit; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line); padding: 8px 10px; width: 100%; min-width: 0; }
+textarea { min-height: 70px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, .node:focus-visible { outline: 3px solid var(--mark); outline-offset: 1px; }
+button { font: inherit; cursor: pointer; border: 2px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; font-weight: 600; }
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+button.primary:hover { background: var(--fg); box-shadow: 4px 4px 0 var(--mark); }
+button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+button.save { font-size: 18px; padding: 12px 26px; background: var(--mark); color: var(--mark-ink); border-color: var(--line); }
+button.save:hover { background: var(--mark); box-shadow: 4px 4px 0 var(--line); }
+.tabs { display: flex; flex-wrap: wrap; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 6px; border-bottom: 2px solid var(--line); }
+.tab { display: flex; align-items: center; gap: 8px; border: 0; border-right: 1px solid var(--line-soft); background: transparent; padding: 10px 16px; font-weight: 500; }
+.tab .n { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--mark); color: var(--mark-ink); font-weight: 700; }
+.tab[aria-selected="true"] .n { color: var(--mark-ink); }
+.tab .done { color: var(--ok); font-weight: 700; }
+.tab[aria-selected="true"] .done { color: var(--mark-ink); }
+.q { display: grid; gap: 8px; }
+.q > .qt { font-weight: 500; }
+.q .ql { font-family: var(--mono); font-weight: 600; margin-right: 6px; }
+.steps { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.steps li { display: flex; gap: 10px; align-items: baseline; }
+.steps b.k { font-family: var(--mono); }
+.tblwrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--line); padding: 8px 8px; text-align: left; vertical-align: middle; }
+th { font-size: 13px; font-weight: 600; background: var(--surface-2); }
+td input { text-align: right; border: 0; font-family: var(--mono); background: transparent; }
+td:has(input) { padding: 0; }
+td input:focus-visible { outline-offset: -3px; }
+.row-label { font-weight: 600; white-space: nowrap; }
+.legend { font-size: 13px; color: var(--muted); }
+.panel { background: var(--surface-2); padding: 16px; display: grid; gap: 12px; }
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 14px; }
+.bar-track { position: relative; height: 26px; background: var(--surface); border: 1px solid var(--line-soft); }
+.bar { position: absolute; inset: 0 auto 0 0; background: var(--fg); min-width: 3px; transition: width .4s; }
+.bar.alt { background: var(--muted); }
+.bar-val { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--fg); background: var(--surface); padding: 0 4px; }
+.tipmark { position: absolute; top: -5px; bottom: -5px; width: 4px; background: var(--mark); outline: 1px solid var(--line); }
+.qr-link { font-weight: 600; }
+.sort { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border: 2px solid var(--line); }
+.sort li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 12px; align-items: center; background: var(--surface); border-bottom: 1px solid var(--line-soft); padding: 8px 10px; cursor: grab; }
+.sort li:last-child { border-bottom: 0; }
+.sort li.dragging { opacity: .5; }
+.sort li.right { background: var(--ok-bg); }
+.sort li.wrong { background: var(--bad-bg); }
+.sort .pos { font-family: var(--mono); font-size: 20px; font-weight: 600; text-align: center; }
+.sort .nm { font-weight: 600; }
+.sort .sp { font-size: 13px; color: var(--muted); display: block; font-weight: 400; font-family: var(--mono); }
+.sort .mv { display: flex; gap: 4px; }
+.sort .mv button { padding: 3px 10px; border-width: 1.5px; }
+.feedback { padding: 10px 14px; font-weight: 500; border: 1.5px solid currentColor; }
+.feedback.ok { background: var(--ok-bg); color: var(--ok); }
+.feedback.bad { background: var(--bad-bg); color: var(--bad); }
+.feedback.info { background: var(--surface-2); color: var(--fg); border-color: var(--line-soft); }
+.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.inline input { width: 140px; font-family: var(--mono); }
+.seen-row { display: grid; grid-template-columns: 1fr 1fr 170px 40px; gap: 8px; }
+.map { background: var(--surface-2); border: 1px solid var(--line-soft); overflow: hidden; }
+.map svg { display: block; width: 100%; height: auto; }
+.edge { stroke: var(--muted); stroke-width: 5; stroke-linecap: square; opacity: .6; }
+.edge.on { stroke: var(--path); opacity: 1; stroke-width: 11; }
+.edge.alt { stroke: var(--ok); opacity: 1; stroke-width: 10; stroke-dasharray: 20 12; }
+.node { cursor: pointer; }
+.node circle { fill: var(--surface); stroke: var(--line); stroke-width: 5; }
+.node.inpath circle { fill: var(--mark); stroke: var(--line); stroke-width: 6; }
+.node.broken circle { fill: var(--bad-bg); stroke: var(--broken); }
+.node .x { stroke: var(--broken); stroke-width: 10; stroke-linecap: square; display: none; }
+.node.broken .x { display: inline; }
+.node text, .lbl { fill: var(--fg); font-family: var(--mono); font-size: 28px; font-weight: 600; }
+.lbl.small { font-size: 24px; font-weight: 500; fill: var(--muted); }
+.srv rect.box { fill: var(--surface); stroke: var(--line); stroke-width: 4; }
+.srv text { fill: var(--fg); font-family: var(--font); font-size: 28px; font-weight: 600; }
+.srv.target rect.box { fill: var(--mark); }
+.srv.target text { fill: var(--mark-ink); }
+.srv text.lbl.small, .srv.target text.lbl.small { fill: var(--muted); font-family: var(--mono); font-size: 24px; font-weight: 500; }
+.endpoint rect { fill: var(--fg); }
+.endpoint text.ic { fill: var(--bg); font-family: var(--mono); font-size: 26px; font-weight: 600; }
+.chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-family: var(--mono); }
+.chain span.c { border: 1.5px solid var(--line); padding: 3px 8px; font-size: 14px; font-weight: 600; }
+.chain span.a { font-weight: 700; }
+.modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.choice { display: flex; gap: 10px; }
+.choice label { display: flex; gap: 8px; align-items: center; border: 2px solid var(--line); padding: 8px 16px; cursor: pointer; font-weight: 700; font-family: var(--mono); }
+.choice label:has(input:checked) { background: var(--mark); color: var(--mark-ink); }
+.choice input { width: auto; accent-color: var(--fg); }
+.summary { white-space: pre-wrap; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line-soft); padding: 14px; max-height: 420px; overflow: auto; font-family: var(--mono); }
+.foot { font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) {
+  .who { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 1fr; gap: 4px; }
+  .seen-row { grid-template-columns: 1fr 1fr; }
+  .sort li { grid-template-columns: 30px 1fr auto; }
+  .tab { padding: 8px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="card" style="gap:10px">
+    <span class="eyebrow">Informatika · 8. ročník · Počítačové sítě</span>
+    <h1>Připojení k internetu</h1>
+    <p class="muted">Tři úkoly. Odpovědi se ti průběžně ukládají v tomhle prohlížeči. Na konci je tlačítkem Uložit stáhneš jako dokument a přiložíš k úkolu v Teams.</p>
+    <div class="who">
+      <label class="f" for="jmeno">Jméno a příjmení<input id="jmeno" autocomplete="name"></label>
+      <label class="f" for="trida">Třída<input id="trida" placeholder="např. 8.C"></label>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Pracovní listy">
+    <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true"><span class="n">1</span>Rychlost <span class="done" id="d1"></span></button>
+    <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false"><span class="n">2</span>Seřaď <span class="done" id="d2"></span></button>
+    <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false"><span class="n">3</span>Cesta paketu <span class="done" id="d3"></span></button>
+    <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false"><span class="n">→</span>Odevzdat</button>
+  </nav>
+
+  <!-- ===== LIST 1 ===== -->
+  <section id="p1" role="tabpanel" aria-labelledby="t1" class="card">
+    <div><span class="eyebrow">List 1 / 3</span><h2>Jak rychlý je náš internet?</h2></div>
+    <ol class="steps">
+      <li><b class="k">1.</b><span>Nejdřív si ke každému připojení <b>tipni</b>, jak bude rychlé.</span></li>
+      <li><b class="k">2.</b><span>Pak změř rychlost na <a class="qr-link" href="https://speedtest.cesnet.cz" target="_blank" rel="noopener">speedtest.cesnet.cz ↗</a></span></li>
+      <li><b class="k">3.</b><span>Mobilní data a hotspot změří učitel. Výsledky opiš z tabule.</span></li>
+    </ol>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Připojení</th><th>Můj tip (Mb/s)</th><th>Download (Mb/s)</th><th>Upload (Mb/s)</th><th>Ping (ms)</th></tr></thead>
+      <tbody id="speedBody"></tbody>
+    </table></div>
+    <p class="legend"><b>Download</b> = stahování · <b>Upload</b> = odesílání · <b>Ping</b> = zpoždění (čím menší, tím lepší, třeba u her)</p>
+    <div class="panel">
+      <h3>Tvůj tip a skutečnost</h3>
+      <div class="bars" id="speedBars"></div>
+      <p class="legend">Černý pruh = naměřený download · žlutá čárka = tvůj tip</p>
+    </div>
+    <div class="q"><div class="qt"><span class="ql">a)</span>Které připojení bylo nejrychlejší?</div><textarea id="s_a"></textarea></div>
+    <div class="q"><div class="qt"><span class="ql">b)</span>Trefil/a ses se svým tipem? U kterého připojení ses nejvíc spletl/a?</div><textarea id="s_b"></textarea></div>
+    <div class="q"><div class="qt"><span class="ql">c)</span>Proč je internet pomalejší, když měří celá třída najednou?</div><textarea id="s_c"></textarea></div>
+    <div><button class="primary" data-go="2">Pokračovat na list 2 →</button></div>
+  </section>
+
+  <!-- ===== LIST 2 ===== -->
+  <section id="p2" role="tabpanel" aria-labelledby="t2" class="card" hidden>
+    <div><span class="eyebrow">List 2 / 3</span><h2>Seřaď připojení od nejrychlejšího</h2></div>
+    <p>Přetáhni karty myší nebo použij šipky. Nahoře má být <b>nejrychlejší</b>, dole <b>nejpomalejší</b>.</p>
+    <ul class="sort" id="sortList"></ul>
+    <div class="inline"><button class="primary" id="checkSort">Zkontrolovat pořadí</button><span id="sortFb"></span></div>
+    <div class="panel" id="sortChart" hidden>
+      <h3>Rychlosti ve skutečném poměru</h3>
+      <div class="bars" id="sortBars"></div>
+      <p class="legend">Pruhy jsou ve skutečném poměru. Proto je 4G skoro neviditelné.</p>
+    </div>
+    <div class="q"><div class="qt"><span class="ql">a)</span>Kolikrát je optický kabel rychlejší než 4G? Spočítej: 40 000 : 60 =</div>
+      <div class="inline"><input id="calc" inputmode="decimal" placeholder="výsledek"><button id="checkCalc">Zkontrolovat</button><span id="calcFb"></span></div></div>
+    <div class="q"><div class="qt"><span class="ql">b)</span>Rozhlédni se kolem sebe (ve třídě, na chodbě). Jaké způsoby připojení k internetu vidíš?</div>
+      <div id="seen" class="q"></div>
+      <div><button id="addSeen">+ Přidat řádek</button></div></div>
+    <div class="q"><div class="qt"><span class="ql">c)</span>Jak by ses připojil/a k internetu na lodi uprostřed přehrady? A uprostřed oceánu?</div><textarea id="t_c"></textarea></div>
+    <div><button class="primary" data-go="3">Pokračovat na list 3 →</button></div>
+  </section>
+
+  <!-- ===== LIST 3 ===== -->
+  <section id="p3" role="tabpanel" aria-labelledby="t3" class="card" hidden>
+    <div><span class="eyebrow">List 3 / 3</span><h2>Najdi cestu paketu</h2></div>
+    <p><b>Úkol 1:</b> Paket vyráží z mobilu (IP 77.75.79.138). Klikej na křižovatky jednu po druhé, až dojdeš na gameserver <b>gejmz.cz</b>. Kliknutím na poslední křižovatku krok vrátíš.</p>
+    <div class="modes" role="group" aria-label="Režim mapy">
+      <button id="modePath" aria-pressed="true">Stavím cestu</button>
+      <button id="modeBreak" aria-pressed="false">Porouchat křižovatku</button>
+      <button id="resetMap">Začít znovu</button>
+    </div>
+    <div class="map"><svg id="net" viewBox="0 0 1900 1100" role="img" aria-label="Mapa křižovatek a serverů v Česku"></svg></div>
+    <div class="feedback info" id="pathFb">Začni u mobilu: klikni na křižovatku, ke které je mobil připojený.</div>
+    <div class="chain" id="chain"></div>
+    <div class="q"><div class="qt"><span class="ql">a)</span>Co kdyby se jedna křižovatka na tvé cestě porouchala? Dostal by se paket na gameserver i tak? Jak? <span class="muted">(Vyzkoušej tlačítko „Porouchat křižovatku“.)</span></div><textarea id="p_a"></textarea></div>
+    <div class="q">
+      <div class="qt"><b>Úkol 2:</b> Povodeň v Českých Budějovicích vypnula křižovatku <b>217.31.205.50</b>. Dostaneš se na stránku <b>nic.cz</b>?</div>
+      <div><button id="flood">Spustit povodeň</button></div>
+      <div class="choice" role="radiogroup" aria-label="Odpověď">
+        <label for="f_ano"><input type="radio" name="flood" id="f_ano" value="ANO">ANO</label>
+        <label for="f_ne"><input type="radio" name="flood" id="f_ne" value="NE">NE</label>
+      </div>
+      <div class="qt">Proč?</div><textarea id="p_why"></textarea>
+      <div class="inline"><button class="primary" id="checkFlood">Zkontrolovat</button></div>
+      <div id="floodFb"></div>
+    </div>
+    <div><button class="primary" data-go="4">Hotovo, jdu odevzdat →</button></div>
+  </section>
+
+  <!-- ===== ODEVZDAT ===== -->
+  <section id="p4" role="tabpanel" aria-labelledby="t4" class="card" hidden>
+    <div><span class="eyebrow">Odevzdání</span><h2>Tvoje odpovědi</h2></div>
+    <p>Klikni na <b>Uložit</b>. Stáhne se ti dokument Word s tvými odpověďmi. Ten pak přilož k úkolu v Teams a odevzdej.</p>
+    <div class="inline"><button class="primary save" id="save">Uložit</button><button id="copy">Zkopírovat jako text</button></div>
+    <div id="saveFb" class="feedback info" hidden></div><span id="copyFb" class="muted"></span>
+    <div class="summary" id="summary" tabindex="0"></div>
+    <div class="inline"><button id="clearAll">Smazat všechny odpovědi</button><span id="clearConfirm" hidden><b>Opravdu smazat?</b> <button id="clearYes">Ano, smazat</button> <button id="clearNo">Ne</button></span></div>
+  </section>
+
+  <p class="foot">Mapa a úkoly podle materiálů internet4kids.mff.cuni.cz (CC BY-NC-SA 3.0 CZ)</p>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const KEY = "pripojeni-listy-v1";
+  const SPEED = [["kabel", "Kabel (školní PC)"], ["wifi", "Školní Wi-Fi"], ["mobil", "Mobilní data"], ["hotspot", "Hotspot z mobilu"]];
+  const ITEMS = { opt: ["Optický kabel", "až 40 000 Mb/s", 40000], utp: ["Kabel UTP (kovový)", "až 10 000 Mb/s", 10000], g5: ["Mobilní data 5G", "přibližně 600 Mb/s", 600],
+    wifi: ["Wi-Fi", "250 až 500 Mb/s", 500], sat: ["Satelit", "kolem 100 Mb/s", 100], g4: ["Mobilní data 4G", "přibližně 60 Mb/s", 60] };
+  const CORRECT = ["opt", "utp", "g5", "wifi", "sat", "g4"];
+
+  let S = { jmeno: "", trida: "", speed: {}, s_a: "", s_b: "", s_c: "", order: ["g4", "opt", "wifi", "sat", "g5", "utp"], sortChecked: null,
+    calc: "", seen: [["", "", ""], ["", "", ""], ["", "", ""]], t_c: "", path: ["mobil"], broken: [], p_a: "", flood: "", p_why: "", floodChecked: false, tab: "1" };
+  try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  let saveT;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 250); updateDone(); };
+
+  // ---------- tabs ----------
+  const tabs = [1, 2, 3, 4];
+  function showTab(n) {
+    S.tab = String(n);
+    tabs.forEach((i) => { $("#t" + i).setAttribute("aria-selected", String(i == n)); $("#p" + i).hidden = i != n; });
+    if (n == 4) renderSummary();
+    save();
+  }
+  tabs.forEach((i) => $("#t" + i).addEventListener("click", () => showTab(i)));
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { showTab(+b.dataset.go); window.scrollTo({ top: 0 }); }));
+
+  // ---------- simple bound fields ----------
+  ["jmeno", "trida", "s_a", "s_b", "s_c", "t_c", "p_a", "p_why"].forEach((id) => {
+    const el = $("#" + id); el.value = S[id] || "";
+    el.addEventListener("input", () => { S[id] = el.value; save(); });
+  });
+
+  // ---------- LIST 1 ----------
+  const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : null; };
+  const sb = $("#speedBody");
+  SPEED.forEach(([id, label]) => {
+    S.speed[id] = S.speed[id] || { tip: "", down: "", up: "", ping: "" };
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="row-label">${label}</td>` + ["tip", "down", "up", "ping"].map((f) =>
+      `<td><input id="sp_${id}_${f}" inputmode="decimal" aria-label="${label}: ${f}"></td>`).join("");
+    sb.appendChild(tr);
+    ["tip", "down", "up", "ping"].forEach((f) => {
+      const el = tr.querySelector(`#sp_${id}_${f}`); el.value = S.speed[id][f];
+      el.addEventListener("input", () => { S.speed[id][f] = el.value; renderSpeedBars(); save(); });
+    });
+  });
+  function renderSpeedBars() {
+    const max = Math.max(1, ...SPEED.flatMap(([id]) => [num(S.speed[id].down) || 0, num(S.speed[id].tip) || 0]));
+    $("#speedBars").innerHTML = SPEED.map(([id, label]) => {
+      const d = num(S.speed[id].down), t = num(S.speed[id].tip);
+      return `<div class="bar-row"><span>${label}</span><div class="bar-track">
+        ${d != null ? `<div class="bar" style="width:${(d / max) * 100}%"></div>` : ""}
+        ${t != null ? `<div class="tipmark" style="left:calc(${(t / max) * 100}% - 1px)" title="Tip: ${t} Mb/s"></div>` : ""}
+        <span class="bar-val">${d != null ? d + " Mb/s" : t != null ? "tip " + t + " Mb/s" : "zatím nic"}</span></div></div>`;
+    }).join("");
+  }
+
+  // ---------- LIST 2: sort ----------
+  const list = $("#sortList");
+  function renderSort() {
+    list.innerHTML = "";
+    S.order.forEach((k, i) => {
+      const li = document.createElement("li"); li.draggable = true; li.dataset.k = k;
+      if (S.sortChecked != null) li.classList.add(CORRECT[i] === k ? "right" : "wrong");
+      li.innerHTML = `<span class="pos">${i + 1}</span><span class="nm">${ITEMS[k][0]}<span class="sp">${ITEMS[k][1]}</span></span>
+        <span class="mv"><button aria-label="Posunout nahoru" data-up="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button aria-label="Posunout dolů" data-dn="${i}" ${i === S.order.length - 1 ? "disabled" : ""}>↓</button></span>`;
+      list.appendChild(li);
+    });
+  }
+  function move(i, j) { const o = S.order.slice(); const [x] = o.splice(i, 1); o.splice(j, 0, x); S.order = o; S.sortChecked = null; $("#sortFb").textContent = ""; renderSort(); save(); }
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.up) move(+b.dataset.up, +b.dataset.up - 1);
+    if (b.dataset.dn) move(+b.dataset.dn, +b.dataset.dn + 1);
+  });
+  let dragK = null;
+  list.addEventListener("dragstart", (e) => { const li = e.target.closest("li"); if (!li) return; dragK = li.dataset.k; li.classList.add("dragging"); try { e.dataTransfer.setData("text/plain", dragK); } catch (er) {} });
+  list.addEventListener("dragend", () => { dragK = null; renderSort(); });
+  list.addEventListener("dragover", (e) => {
+    e.preventDefault(); if (!dragK) return;
+    const li = e.target.closest("li"); if (!li || li.dataset.k === dragK) return;
+    const from = S.order.indexOf(dragK), to = S.order.indexOf(li.dataset.k);
+    const o = S.order.slice(); o.splice(from, 1); o.splice(to, 0, dragK); S.order = o; S.sortChecked = null; $("#sortFb").textContent = "";
+    // přerovnat DOM bez nového renderu, aby drag pokračoval
+    const nodes = [...list.children]; const dragged = nodes.find((n) => n.dataset.k === dragK);
+    if (from < to) li.after(dragged); else li.before(dragged);
+    [...list.children].forEach((n, i) => { n.querySelector(".pos").textContent = i + 1; });
+    save();
+  });
+  $("#checkSort").addEventListener("click", () => {
+    const right = S.order.filter((k, i) => CORRECT[i] === k).length;
+    S.sortChecked = right; renderSort(); renderSortResult(); save();
+  });
+  function renderSortResult() {
+    const fb = $("#sortFb");
+    if (S.sortChecked == null) { fb.textContent = ""; $("#sortChart").hidden = true; return; }
+    fb.className = "feedback " + (S.sortChecked === 6 ? "ok" : "bad");
+    fb.textContent = S.sortChecked === 6 ? "Výborně, všech 6 na správném místě!" : `Správně máš ${S.sortChecked} z 6. Červené karty posuň a zkus to znovu.`;
+    $("#sortChart").hidden = S.sortChecked !== 6;
+    if (S.sortChecked === 6) $("#sortBars").innerHTML = CORRECT.map((k, i) =>
+      `<div class="bar-row"><span>${ITEMS[k][0]}</span><div class="bar-track"><div class="bar ${i % 2 ? "alt" : ""}" style="width:${(ITEMS[k][2] / 40000) * 100}%"></div><span class="bar-val" style="right:auto;left:${(ITEMS[k][2] / 40000) * 100 > 70 ? "8px" : ((ITEMS[k][2] / 40000) * 100 + 1) + "%"}">${ITEMS[k][2].toLocaleString("cs-CZ")} Mb/s</span></div></div>`).join("");
+  }
+  // výpočet
+  const calc = $("#calc"); calc.value = S.calc;
+  calc.addEventListener("input", () => { S.calc = calc.value; $("#calcFb").textContent = ""; save(); });
+  $("#checkCalc").addEventListener("click", () => {
+    const v = num(S.calc), fb = $("#calcFb");
+    if (v == null) { fb.className = "feedback bad"; fb.textContent = "Napiš číslo."; return; }
+    const ok = v >= 666 && v <= 667;
+    fb.className = "feedback " + (ok ? "ok" : "bad");
+    fb.textContent = ok ? "Správně, asi 667×! Optika je opravdu dálnice." : "Ještě jednou: vyděl 40 000 číslem 60.";
+  });
+  // co vidím
+  function renderSeen() {
+    const box = $("#seen"); box.innerHTML = "";
+    S.seen.forEach((r, i) => {
+      const row = document.createElement("div"); row.className = "seen-row";
+      row.innerHTML = `<input aria-label="Co vidím" placeholder="Co vidím (např. access point)" value="">
+        <input aria-label="Kde" placeholder="Kde (např. strop na chodbě)" value="">
+        <select aria-label="Kabelem nebo bez kabelu"><option value="">kabelem / bez?</option><option>kabelem</option><option>bez kabelu</option></select>
+        <button aria-label="Smazat řádek">×</button>`;
+      const [a, b] = row.querySelectorAll("input"), sel = row.querySelector("select");
+      a.value = r[0]; b.value = r[1]; sel.value = r[2];
+      a.addEventListener("input", () => { S.seen[i][0] = a.value; save(); });
+      b.addEventListener("input", () => { S.seen[i][1] = b.value; save(); });
+      sel.addEventListener("change", () => { S.seen[i][2] = sel.value; save(); });
+      row.querySelector("button").addEventListener("click", () => { S.seen.splice(i, 1); renderSeen(); save(); });
+      box.appendChild(row);
+    });
+  }
+  $("#addSeen").addEventListener("click", () => { S.seen.push(["", "", ""]); renderSeen(); save(); });
+
+  // ---------- LIST 3: síť ----------
+  const N = {
+    mobil: { x: 1250, y: 1010, kind: "end", label: "Mobil", ip: "77.75.79.138" },
+    pc: { x: 880, y: 140, kind: "end", label: "Počítač", ip: "195.113.27.221" },
+    R1: { x: 1035, y: 355, kind: "r", ip: "147.32.3.202" },
+    R2: { x: 410, y: 515, kind: "r", ip: "91.198.174.192" },
+    R3: { x: 1180, y: 580, kind: "r", ip: "2001:1488:0:3::2", up: true },
+    R4: { x: 890, y: 705, kind: "r", ip: "193.85.9.76" },
+    R5: { x: 1450, y: 705, kind: "r", ip: "82.208.6.9" },
+    R6: { x: 690, y: 960, kind: "r", ip: "217.31.205.50" },
+    R7: { x: 1520, y: 900, kind: "r", ip: "2001:718:1202:240::201", up: true },
+    vlada: { x: 1330, y: 330, kind: "s", label: "vlada.cz", ip: "195.113.89.35" },
+    seznam: { x: 1700, y: 705, kind: "s", label: "seznam.cz", ip: "2001:718:1e05:604::50" },
+    whats: { x: 690, y: 600, kind: "s", label: "whatsapp.com", ip: "2001:718:1e03:622::12" },
+    gejmz: { x: 1010, y: 960, kind: "s", label: "gejmz.cz · nic.cz", ip: "195.113.76.22", target: true },
+  };
+  const E = [["mobil", "R7"], ["R7", "R4"], ["R7", "R3"], ["R4", "R3"], ["R4", "R6"], ["R4", "whats"], ["R3", "R1"], ["R3", "R5"], ["R5", "seznam"],
+    ["R1", "R2"], ["R1", "pc"], ["R1", "vlada"], ["R2", "R6"], ["R6", "gejmz"]];
+  const adj = {}; Object.keys(N).forEach((k) => (adj[k] = [])); E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  const name = (k) => N[k].kind === "r" ? N[k].ip : N[k].label;
+  let mode = "path", altPath = null;
+  const svg = $("#net"), NS = "http://www.w3.org/2000/svg";
+  const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; };
+  function bfs(from, to, blocked) {
+    const prev = { [from]: null }, q = [from];
+    while (q.length) { const c = q.shift(); if (c === to) break;
+      for (const n of adj[c]) { if (n in prev || blocked.includes(n)) continue; if (N[n].kind !== "r" && n !== to) continue; prev[n] = c; q.push(n); } }
+    if (!(to in prev)) return null; const p = []; for (let c = to; c != null; c = prev[c]) p.unshift(c); return p;
+  }
+  function renderNet() {
+    svg.innerHTML = "";
+    const onEdge = (a, b, path) => { if (!path) return false; for (let i = 0; i < path.length - 1; i++) if ((path[i] === a && path[i + 1] === b) || (path[i] === b && path[i + 1] === a)) return true; return false; };
+    E.forEach(([a, b]) => el("line", { x1: N[a].x, y1: N[a].y, x2: N[b].x, y2: N[b].y, class: "edge" + (onEdge(a, b, S.path) ? " on" : onEdge(a, b, altPath) ? " alt" : "") }));
+    Object.entries(N).forEach(([k, n]) => {
+      if (n.kind === "s") {
+        const w = Math.max(210, n.label.length * 17 + 40);
+        const g = el("g", { class: "srv" + (n.target ? " target node" : " node"), tabindex: "0", role: "button", "aria-label": "Server " + n.label + ", IP " + n.ip, "data-k": k });
+        el("rect", { class: "box", x: n.x - w / 2, y: n.y - 32, width: w, height: 64 }, g);
+        el("text", { x: n.x, y: n.y + 10, "text-anchor": "middle" }, g).textContent = n.label;
+        el("text", { x: n.x, y: n.y + 66, "text-anchor": "middle", class: "lbl small" }, g).textContent = "IP " + n.ip;
+      } else if (n.kind === "end") {
+        const g = el("g", { class: "endpoint" });
+        el("rect", { x: n.x - 44, y: n.y - 30, width: 88, height: 60 }, g);
+        el("text", { x: n.x, y: n.y + 9, "text-anchor": "middle", class: "ic" }, g).textContent = k === "mobil" ? "MOB" : "PC";
+        el("text", { x: n.x, y: n.y + 82, "text-anchor": "middle", class: "lbl small" }, g).textContent = n.label + " · " + n.ip;
+      } else {
+        const cls = "node" + (S.path.includes(k) ? " inpath" : "") + (S.broken.includes(k) ? " broken" : "");
+        const g = el("g", { class: cls, tabindex: "0", role: "button", "aria-label": "Křižovatka " + n.ip + (S.broken.includes(k) ? " (porouchaná)" : ""), "data-k": k });
+        el("circle", { cx: n.x, cy: n.y, r: 34 }, g);
+        el("line", { class: "x", x1: n.x - 20, y1: n.y - 20, x2: n.x + 20, y2: n.y + 20 }, g);
+        el("line", { class: "x", x1: n.x + 20, y1: n.y - 20, x2: n.x - 20, y2: n.y + 20 }, g);
+        const t = el("text", { x: n.up ? n.x + 50 : n.x, y: n.up ? n.y - 50 : n.y + 72, "text-anchor": "middle", class: "lbl" }, g); t.textContent = n.ip;
+      }
+    });
+    // řetěz
+    $("#chain").innerHTML = S.path.length > 1 || S.path[S.path.length - 1] === "gejmz"
+      ? S.path.map((k, i) => (i ? '<span class="a">→</span>' : "") + `<span class="c">${name(k)}</span>`).join("") : "";
+  }
+  function setFb(cls, text) { const f = $("#pathFb"); f.className = "feedback " + cls; f.textContent = text; }
+  function clickNode(k) {
+    altPath = null;
+    if (mode === "break") {
+      if (N[k].kind !== "r") { setFb("info", "Porouchat jde jen křižovatku (kolečko)."); return; }
+      S.broken = S.broken.includes(k) ? S.broken.filter((x) => x !== k) : [...S.broken, k];
+      const cut = S.path.indexOf(k); if (cut > 0) S.path = S.path.slice(0, cut);
+      const p = bfs("mobil", "gejmz", S.broken);
+      if (!S.broken.length) setFb("info", "Žádná křižovatka není porouchaná.");
+      else if (p) { altPath = p; setFb("ok", "Paket se pořád dostane na gejmz.cz! Zelená přerušovaná čára ukazuje objížďku."); }
+      else setFb("bad", "Na gejmz.cz se teď paket nedostane. Žádná objížďka nevede.");
+      renderNet(); save(); return;
+    }
+    const last = S.path[S.path.length - 1];
+    if (last === "gejmz") { setFb("ok", "Cesta je hotová. Pro novou cestu klikni na „Začít znovu“."); return; }
+    if (S.path.includes(k)) { if (k !== "mobil") { S.path = S.path.slice(0, S.path.indexOf(k)); setFb("info", "Krok vrácen. Pokračuj."); renderNet(); save(); } return; }
+    if (S.broken.includes(k)) { setFb("bad", "Tahle křižovatka je porouchaná. Najdi jinou cestu."); return; }
+    if (!adj[last].includes(k)) { setFb("bad", `Sem se z ${name(last)} nedostaneš: nevede tam kabel. Vyber sousední křižovatku.`); return; }
+    if (N[k].kind === "s" && !N[k].target) { setFb("bad", `${N[k].label} je jiný server. Hledáme gejmz.cz.`); return; }
+    S.path = [...S.path, k];
+    if (k === "gejmz") setFb("ok", `Paket dorazil na gejmz.cz přes ${S.path.length - 2} křižovatky. Skvělé!`);
+    else setFb("info", "Dobře. Kam dál?");
+    renderNet(); save();
+  }
+  svg.addEventListener("click", (e) => { const g = e.target.closest("[data-k]"); if (g) clickNode(g.dataset.k); });
+  svg.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest("[data-k]"); if (g) { e.preventDefault(); clickNode(g.dataset.k); } });
+  function setMode(m) { mode = m; $("#modePath").setAttribute("aria-pressed", String(m === "path")); $("#modeBreak").setAttribute("aria-pressed", String(m === "break"));
+    setFb("info", m === "break" ? "Klikni na křižovatku, kterou chceš porouchat. Uvidíš, jestli paket najde objížďku." : "Stavíš cestu: klikej na křižovatky od mobilu ke gejmz.cz."); }
+  $("#modePath").addEventListener("click", () => setMode("path"));
+  $("#modeBreak").addEventListener("click", () => setMode("break"));
+  $("#resetMap").addEventListener("click", () => { S.path = ["mobil"]; S.broken = []; altPath = null; setMode("path"); renderNet(); save(); });
+  $("#flood").addEventListener("click", () => {
+    S.broken = ["R6"]; const c = S.path.indexOf("R6"); if (c > 0) S.path = S.path.slice(0, c);
+    altPath = null; setMode("break"); setFb("bad", "Povodeň! Křižovatka 217.31.205.50 nefunguje. Zkus najít cestu na nic.cz."); renderNet(); save();
+  });
+  document.querySelectorAll('input[name="flood"]').forEach((r) => { r.checked = r.value === S.flood; r.addEventListener("change", () => { S.flood = r.value; save(); }); });
+  $("#checkFlood").addEventListener("click", () => {
+    const fb = $("#floodFb");
+    if (!S.flood) { fb.className = "feedback bad"; fb.textContent = "Nejdřív vyber ANO, nebo NE."; return; }
+    S.floodChecked = true; save();
+    fb.className = "feedback " + (S.flood === "NE" ? "ok" : "bad");
+    fb.textContent = S.flood === "NE"
+      ? "Správně, NE. Server s nic.cz je připojený jen k jediné křižovatce, té zatopené. Jinde v síti objížďky fungují, tady ne."
+      : "Ne tak docela. Podívej se, kolik kabelů vede k serveru s nic.cz. Jen jeden, a to právě přes zatopenou křižovatku.";
+  });
+
+  // ---------- souhrn ----------
+  function done(n) {
+    if (n === 1) return SPEED.some(([id]) => S.speed[id].down) && S.s_a && S.s_c;
+    if (n === 2) return S.sortChecked === 6 && S.calc && S.t_c;
+    if (n === 3) return S.path[S.path.length - 1] === "gejmz" && S.flood && S.p_why;
+  }
+  function updateDone() { [1, 2, 3].forEach((n) => ($("#d" + n).textContent = done(n) ? "✓" : "")); }
+  function text() {
+    const L = [];
+    L.push(`Jméno: ${S.jmeno || "—"}   Třída: ${S.trida || "—"}`, "");
+    L.push("LIST 1 – Jak rychlý je náš internet?");
+    SPEED.forEach(([id, label]) => { const s = S.speed[id]; L.push(`  ${label}: tip ${s.tip || "—"} | download ${s.down || "—"} | upload ${s.up || "—"} | ping ${s.ping || "—"}`); });
+    L.push(`  a) ${S.s_a || "—"}`, `  b) ${S.s_b || "—"}`, `  c) ${S.s_c || "—"}`, "");
+    L.push("LIST 2 – Seřaď připojení");
+    L.push(`  Pořadí: ${S.order.map((k, i) => `${i + 1}. ${ITEMS[k][0]}`).join(", ")}`);
+    L.push(`  Kontrola: ${S.sortChecked == null ? "nezkontrolováno" : S.sortChecked + "/6 správně"}`);
+    L.push(`  a) 40 000 : 60 = ${S.calc || "—"}`);
+    const seen = S.seen.filter((r) => r[0] || r[1] || r[2]);
+    L.push(`  b) ${seen.length ? seen.map((r) => `${r[0] || "?"} (${r[1] || "?"}, ${r[2] || "?"})`).join("; ") : "—"}`);
+    L.push(`  c) ${S.t_c || "—"}`, "");
+    L.push("LIST 3 – Cesta paketu");
+    L.push(`  Úkol 1 – cesta: ${S.path[S.path.length - 1] === "gejmz" ? S.path.map(name).join(" → ") : "nedokončeno"}`);
+    L.push(`  a) ${S.p_a || "—"}`);
+    L.push(`  Úkol 2 – dostanu se na nic.cz: ${S.flood || "—"}`, `  Proč: ${S.p_why || "—"}`);
+    return L.join("\n");
+  }
+  function renderSummary() { $("#summary").textContent = text(); }
+  $("#copy").addEventListener("click", () => {
+    const t = text(), fb = $("#copyFb");
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents($("#summary")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); fb.textContent = "Text je označený. Zkopíruj ho klávesami Ctrl+C."; };
+    try { navigator.clipboard.writeText(t).then(() => (fb.textContent = "Zkopírováno. Teď ho vlož do Teams (Ctrl+V)."), fallback); } catch (e) { fallback(); }
+  });
+  $("#clearAll").addEventListener("click", () => ($("#clearConfirm").hidden = false));
+  $("#clearNo").addEventListener("click", () => ($("#clearConfirm").hidden = true));
+  $("#clearYes").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); });
+
+
+  // ---------- uložit jako Word ----------
+  const DOCX_URL = "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";
+  function loadDocx() {
+    if (window.docx) return Promise.resolve(window.docx);
+    return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = DOCX_URL; sc.onload = () => res(window.docx); sc.onerror = rej; document.head.appendChild(sc); });
+  }
+  function fileName() {
+    const clean = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return ["Pripojeni-k-internetu", clean(S.jmeno) || "bez-jmena", clean(S.trida)].filter(Boolean).join("_") + ".docx";
+  }
+  function buildDoc(D) {
+    const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle, AlignmentType } = D;
+    const NAVY = "14202E", OR = "E8743B", GRAY = "5A6677", W = 9638;
+    const br = { style: BorderStyle.SINGLE, size: 4, color: "D6DDE7" };
+    const borders = { top: br, bottom: br, left: br, right: br };
+    const P = (runs, o = {}) => new Paragraph(Object.assign({ spacing: { after: 80 }, children: runs.map((r) => new TextRun(typeof r === "string" ? { text: r } : r)) }, o));
+    const H = (t) => P([{ text: t, bold: true, size: 30, color: NAVY }], { spacing: { before: 320, after: 120 }, keepNext: true });
+    const QA = (q, a) => [P([{ text: q, bold: true }], { spacing: { before: 120, after: 20 }, keepNext: true }), P([{ text: a || "—", color: a ? NAVY : GRAY }])];
+    const cell = (t, w, head, fill) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders, margins: { top: 60, bottom: 60, left: 100, right: 100 },
+      shading: head ? { type: ShadingType.CLEAR, color: "auto", fill: NAVY } : fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
+      children: [new Paragraph({ children: [new TextRun({ text: String(t ?? ""), bold: !!head, color: head ? "FFFFFF" : undefined })] })] });
+    const table = (widths, head, rows, fills) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths,
+      rows: [new TableRow({ tableHeader: true, children: head.map((h, i) => cell(h, widths[i], true)) }),
+        ...rows.map((r, ri) => new TableRow({ children: r.map((c, i) => cell(c, widths[i], false, fills && fills[ri])) }))] });
+    const today = new Date().toLocaleDateString("cs-CZ");
+    const kids = [
+      P([{ text: "INFORMATIKA · POČÍTAČOVÉ SÍTĚ", bold: true, color: OR, size: 18 }]),
+      P([{ text: "Připojení k internetu – pracovní listy", bold: true, size: 40, color: NAVY }], { spacing: { after: 160 } }),
+      table([4000, 2819, 2819], ["Jméno", "Třída", "Datum"], [[S.jmeno || "—", S.trida || "—", today]]),
+      H("List 1 – Jak rychlý je náš internet?"),
+      table([2838, 1700, 1700, 1700, 1700], ["Připojení", "Tip (Mb/s)", "Download (Mb/s)", "Upload (Mb/s)", "Ping (ms)"],
+        SPEED.map(([id, l]) => [l, S.speed[id].tip, S.speed[id].down, S.speed[id].up, S.speed[id].ping])),
+      ...QA("a) Které připojení bylo nejrychlejší?", S.s_a),
+      ...QA("b) Trefil/a ses se svým tipem? U kterého připojení ses nejvíc spletl/a?", S.s_b),
+      ...QA("c) Proč je internet pomalejší, když měří celá třída najednou?", S.s_c),
+      H("List 2 – Seřaď připojení od nejrychlejšího"),
+      table([1000, 4000, 2838, 1800], ["Pořadí", "Připojení", "Rychlost", "Kontrola"],
+        S.order.map((k, i) => [i + 1 + ".", ITEMS[k][0], ITEMS[k][1], S.sortChecked == null ? "" : CORRECT[i] === k ? "✓ správně" : "✗ špatně"]),
+        S.sortChecked == null ? null : S.order.map((k, i) => (CORRECT[i] === k ? "E2F4EA" : "FBE5E5"))),
+      P([{ text: "Kontrola pořadí: ", bold: true }, { text: S.sortChecked == null ? "nezkontrolováno" : S.sortChecked + " z 6 správně" }], { spacing: { before: 80 } }),
+      ...QA("a) Kolikrát je optický kabel rychlejší než 4G? 40 000 : 60 =", S.calc),
+    ];
+    const seen = S.seen.filter((r) => r[0] || r[1] || r[2]);
+    kids.push(P([{ text: "b) Jaké způsoby připojení k internetu vidím kolem sebe:", bold: true }], { spacing: { before: 120, after: 40 }, keepNext: true }));
+    kids.push(seen.length ? table([3800, 3600, 2238], ["Co vidím", "Kde", "Kabelem / bez kabelu"], seen) : P([{ text: "—", color: GRAY }]));
+    kids.push(...QA("c) Jak by ses připojil/a k internetu na lodi uprostřed přehrady? A uprostřed oceánu?", S.t_c));
+    kids.push(H("List 3 – Najdi cestu paketu"));
+    kids.push(...QA("Úkol 1 – cesta z mobilu na gameserver gejmz.cz:", S.path[S.path.length - 1] === "gejmz" ? S.path.map(name).join("  →  ") : "nedokončeno"));
+    kids.push(...QA("a) Co kdyby se jedna křižovatka na cestě porouchala?", S.p_a));
+    kids.push(...QA("Úkol 2 – Povodeň vypnula křižovatku 217.31.205.50. Dostanu se na nic.cz?", S.flood));
+    kids.push(...QA("Proč?", S.p_why));
+    return new Document({ creator: S.jmeno || "Žák", title: "Připojení k internetu – " + (S.jmeno || ""),
+      styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
+      sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: kids }] });
+  }
+  async function getDownloads() {
+    try { if (!window.claude || !window.claude.use) return null; return await Promise.race([window.claude.use("downloads"), new Promise((r) => setTimeout(() => r(null), 3000))]); } catch (e) { return null; }
+  }
+  $("#save").addEventListener("click", async () => {
+    const fb = $("#saveFb"), btn = $("#save");
+    const say = (cls, t) => { fb.hidden = false; fb.className = "feedback " + cls; fb.textContent = t; };
+    if (!S.jmeno.trim()) { say("bad", "Nahoře nejdřív vyplň své jméno."); $("#jmeno").focus(); return; }
+    btn.disabled = true; say("info", "Připravuju dokument…");
+    try {
+      const D = await loadDocx();
+      const blob = await D.Packer.toBlob(buildDoc(D));
+      const fn = fileName();
+      const dl = await getDownloads();
+      if (dl) {
+        try { await dl.save({ filename: fn, data: blob }); say("ok", `Uloženo jako ${fn}. Teď ho přilož k úkolu v Teams.`); }
+        catch (e) { say(e && e.code === "declined" ? "info" : "bad", e && e.code === "declined" ? "Ukládání jsi zrušil/a." : "Uložit se nepovedlo. Použij tlačítko „Zkopírovat jako text“."); }
+      } else {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+        say("ok", `Hotovo! Soubor ${fn} najdeš ve složce Stažené soubory. Přilož ho k úkolu v Teams.`);
+      }
+    } catch (e) {
+      say("bad", "Dokument se nepodařilo vytvořit (asi chybí internet). Použij tlačítko „Zkopírovat jako text“.");
+    }
+    btn.disabled = false;
+  });
+
+  // ---------- start ----------
+  renderSpeedBars(); renderSort(); renderSortResult(); renderSeen(); renderNet(); updateDone();
+  if (S.path[S.path.length - 1] === "gejmz") setFb("ok", "Cesta na gejmz.cz je hotová.");
+  if (S.floodChecked) $("#checkFlood").click();
+  showTab(+S.tab || 1);
+})();
+</script>
+
+</body></html>
