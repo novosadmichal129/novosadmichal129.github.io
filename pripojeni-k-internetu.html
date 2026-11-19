@@ -69,6 +69,9 @@ td input { text-align: right; border: 0; font-family: var(--mono); background: t
 td:has(input) { padding: 0; }
 td input:focus-visible { outline-offset: -3px; }
 .row-label { font-weight: 600; white-space: nowrap; }
+.who-meas { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+td.na { color: var(--muted); font-size: 13px; text-align: center; background: var(--surface-2); }
+td input::placeholder { color: var(--muted); }
 .legend { font-size: 13px; color: var(--muted); }
 .panel { background: var(--surface-2); padding: 16px; display: grid; gap: 12px; }
 .bars { display: grid; gap: 8px; }
@@ -160,12 +163,12 @@ td input:focus-visible { outline-offset: -3px; }
   <section id="p1" role="tabpanel" aria-labelledby="t1" class="card">
     <div><span class="eyebrow">List 1 / 3</span><h2>Jak rychlý je náš internet?</h2></div>
     <ol class="steps">
-      <li><b class="k">1.</b><span>Nejdřív si ke každému připojení <b>tipni</b>, jak bude rychlé.</span></li>
-      <li><b class="k">2.</b><span>Pak změř rychlost na <a class="qr-link" href="https://speedtest.cesnet.cz" target="_blank" rel="noopener">speedtest.cesnet.cz ↗</a></span></li>
-      <li><b class="k">3.</b><span>Mobilní data a hotspot změří učitel. Výsledky opiš z tabule.</span></li>
+      <li><b class="k">1.</b><span>Ke každému připojení si <b>tipni</b>, jak bude rychlé.</span></li>
+      <li><b class="k">2.</b><span><b>Kabel změř sám</b> na svém počítači: otevři <a class="qr-link" href="https://speedtest.cesnet.cz" target="_blank" rel="noopener">speedtest.cesnet.cz ↗</a>, spusť test a zapiš download, upload i ping.</span></li>
+      <li><b class="k">3.</b><span>Wi-Fi, mobilní data a hotspot změří učitel na svém mobilu. Když napíše výsledky na tabuli, opiš je. Jinak tam nech jen svůj tip.</span></li>
     </ol>
     <div class="tblwrap"><table>
-      <thead><tr><th>Připojení</th><th>Můj tip (Mb/s)</th><th>Download (Mb/s)</th><th>Upload (Mb/s)</th><th>Ping (ms)</th></tr></thead>
+      <thead><tr><th>Připojení</th><th>Můj tip (Mb/s)</th><th>Naměřeno – download (Mb/s)</th><th>Upload (Mb/s)</th><th>Ping (ms)</th></tr></thead>
       <tbody id="speedBody"></tbody>
     </table></div>
     <p class="legend"><b>Download</b> = stahování · <b>Upload</b> = odesílání · <b>Ping</b> = zpoždění (čím menší, tím lepší, třeba u her)</p>
@@ -174,8 +177,8 @@ td input:focus-visible { outline-offset: -3px; }
       <div class="bars" id="speedBars"></div>
       <p class="legend">Černý pruh = naměřený download · žlutá čárka = tvůj tip</p>
     </div>
-    <div class="q"><div class="qt"><span class="ql">a)</span>Které připojení bylo nejrychlejší?</div><textarea id="s_a"></textarea></div>
-    <div class="q"><div class="qt"><span class="ql">b)</span>Trefil/a ses se svým tipem? U kterého připojení ses nejvíc spletl/a?</div><textarea id="s_b"></textarea></div>
+    <div class="q"><div class="qt"><span class="ql">a)</span>Trefil/a ses u kabelu se svým tipem? O kolik ses spletl/a?</div><textarea id="s_a"></textarea></div>
+    <div class="q"><div class="qt"><span class="ql">b)</span>Proč je podle tebe kabel obvykle rychlejší než Wi-Fi nebo mobilní data?</div><textarea id="s_b"></textarea></div>
     <div class="q"><div class="qt"><span class="ql">c)</span>Proč je internet pomalejší, když měří celá třída najednou?</div><textarea id="s_c"></textarea></div>
     <div><button class="primary" data-go="2">Pokračovat na list 2 →</button></div>
   </section>
@@ -278,10 +281,12 @@ td input:focus-visible { outline-offset: -3px; }
   SPEED.forEach(([id, label]) => {
     S.speed[id] = S.speed[id] || { tip: "", down: "", up: "", ping: "" };
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td class="row-label">${label}</td>` + ["tip", "down", "up", "ping"].map((f) =>
-      `<td><input id="sp_${id}_${f}" inputmode="decimal" aria-label="${label}: ${f}"></td>`).join("");
+    const own = id === "kabel", fields = own ? ["tip", "down", "up", "ping"] : ["tip", "down"];
+    tr.innerHTML = `<td class="row-label">${label}${own ? "" : '<span class="who-meas">měří učitel</span>'}</td>` + fields.map((f) =>
+      `<td><input id="sp_${id}_${f}" inputmode="decimal" aria-label="${label}: ${f}" placeholder="${!own && f === "down" ? "z tabule" : ""}"></td>`).join("")
+      + (own ? "" : '<td class="na" colspan="2">jen u kabelu</td>');
     sb.appendChild(tr);
-    ["tip", "down", "up", "ping"].forEach((f) => {
+    fields.forEach((f) => {
       const el = tr.querySelector(`#sp_${id}_${f}`); el.value = S.speed[id][f];
       el.addEventListener("input", () => { S.speed[id][f] = el.value; renderSpeedBars(); save(); });
     });
@@ -478,7 +483,7 @@ td input:focus-visible { outline-offset: -3px; }
 
   // ---------- souhrn ----------
   function done(n) {
-    if (n === 1) return SPEED.some(([id]) => S.speed[id].down) && S.s_a && S.s_c;
+    if (n === 1) return S.speed.kabel.down && S.s_a && S.s_b && S.s_c;
     if (n === 2) return S.sortChecked === 6 && S.calc && S.t_c;
     if (n === 3) return S.path[S.path.length - 1] === "gejmz" && S.flood && S.p_why;
   }
@@ -545,8 +550,8 @@ td input:focus-visible { outline-offset: -3px; }
       H("List 1 – Jak rychlý je náš internet?"),
       table([2838, 1700, 1700, 1700, 1700], ["Připojení", "Tip (Mb/s)", "Download (Mb/s)", "Upload (Mb/s)", "Ping (ms)"],
         SPEED.map(([id, l]) => [l, S.speed[id].tip, S.speed[id].down, S.speed[id].up, S.speed[id].ping])),
-      ...QA("a) Které připojení bylo nejrychlejší?", S.s_a),
-      ...QA("b) Trefil/a ses se svým tipem? U kterého připojení ses nejvíc spletl/a?", S.s_b),
+      ...QA("a) Trefil/a ses u kabelu se svým tipem? O kolik ses spletl/a?", S.s_a),
+      ...QA("b) Proč je podle tebe kabel obvykle rychlejší než Wi-Fi nebo mobilní data?", S.s_b),
       ...QA("c) Proč je internet pomalejší, když měří celá třída najednou?", S.s_c),
       H("List 2 – Seřaď připojení od nejrychlejšího"),
       table([1000, 4000, 2838, 1800], ["Pořadí", "Připojení", "Rychlost", "Kontrola"],
